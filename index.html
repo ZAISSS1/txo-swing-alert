@@ -1,65 +1,124 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>選擇權-月週波段-交易工具</title><link rel="icon" href="icon.svg"><meta name="theme-color" content="#111">
-<style>
-:root{--bg:#f1efea;--card:#fff;--ink:#111;--mut:#777;--line:#e7e5df;--up:#d92d20;--dn:#079455;--acc:#f59e0b}
-@media (prefers-color-scheme:dark){:root{--bg:#0f0f10;--card:#1a1a1c;--ink:#f2f2f2;--mut:#9a9a9a;--line:#2a2a2d}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Segoe UI','Noto Sans TC','Microsoft JhengHei',sans-serif}
-.w{max-width:560px;margin:0 auto;padding:14px 16px 40px}
-.hd{background:#111;color:#fff;border-radius:18px;padding:16px 18px}.hd small{color:#aaa;letter-spacing:1px}.hd h1{margin:4px 0 0;font-size:21px}
-.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px;animation:up .5s ease both}
-@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-.big{font-size:34px;font-weight:900;letter-spacing:-.5px}.lab{font-size:13px;color:var(--mut)}
-.st{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:800;font-size:14px}
-.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.row:first-of-type{border:0}
-.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--up));border-radius:9px;transition:width 1s}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;text-align:center;border-top:1px solid var(--line)}th{color:var(--mut);font-weight:600}
-.pos{color:var(--up)}.neg{color:var(--dn)}svg{width:100%;height:150px}
-ol{padding-left:20px;margin:6px 0;line-height:1.75;font-size:14px}
-</style></head><body><div class="w">
-<div class="hd"><small>台指選擇權・第三套買方</small><h1>選擇權-月週波段-交易工具</h1><div style="font-size:12px;color:#aaa;margin-top:4px" id="up"></div></div>
-<div class="c" id="now"></div>
-<div class="c"><div class="lab">台指期近 80 天收盤（橘線＝60 日最高收、綠線＝20 日最低收）</div><svg id="ch"></svg></div>
-<div class="c"><b>每天流程</b><ol>
-<li><b>13:20</b> 手機預告：已突破 → 準備；差 0.5% 以內 → 接近</li>
-<li><b>13:30</b> 確認：價格 &gt; 60 日最高收 → 買<b>距到期 ≥20 天最近月選</b>、價外、權利金約 <b>100 點 Call 4 口</b>（限價掛買賣中間；13:43 還沒成交改買約 150 點 3 口）</li>
-<li>持倉中每天 13:30 檢查：<b>跌破 20 日最低收</b>、<b>滿 20 個交易日</b>、<b>到期前一天</b> → 4 口全賣</li>
-<li>只做 Call，不做 Put；持倉中不加碼</li></ol></div>
-<div class="c"><b>實際紀錄</b><div id="tr"></div></div>
-<div class="c"><b>回測（4 口）</b><div id="bt"></div></div>
-<p style="font-size:11px;color:var(--mut);text-align:center">依回測數字，不保證未來；不是投資建議。</p>
+<title>選擇權-月週波段-交易工具</title><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>:root{--bg:#f5f4f0;--card:#fff;--ink:#141414;--mute:#8a8a85;--line:#e4e2dc;--acc:#b4232c;--up:#d92d20;--dn:#079455;--gr:#0a7d4f;--am:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#111110;--card:#1a1a19;--ink:#f2f1ec;--mute:#8d8c86;--line:#2c2c2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:32px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:18px;border-bottom:1.5px solid var(--ink)}
+.brand{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.brand span{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:4px;letter-spacing:.08em}
+.date{text-align:right;font-size:12px;color:var(--mute);line-height:1.6;white-space:nowrap}.date b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.tabs{display:flex;gap:6px;margin:14px 0 0}
+.tabs a{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);text-decoration:none;font-weight:600;white-space:nowrap}
+.tabs a b{font-variant-numeric:tabular-nums;margin-right:4px}
+.tabs a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero{padding:36px 0 30px;border-bottom:1px solid var(--line)}
+.k{font-size:11px;letter-spacing:.2em;color:var(--mute);font-weight:600}
+.verdict{display:flex;align-items:baseline;gap:14px;margin:10px 0 8px;flex-wrap:wrap}
+.verdict .v{font-size:60px;font-weight:700;letter-spacing:-.02em;color:var(--acc);line-height:1}
+.verdict .e{font-size:12px;letter-spacing:.24em;color:var(--acc);font-weight:600}
+.why{font-size:15px;opacity:.75}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.h{font-size:20px;font-weight:600;margin-top:4px}.exp{font-size:13px;color:var(--mute);font-weight:400;margin-left:10px}
+.ref{font-size:12px;color:#b4232c;border:1px solid currentColor;padding:4px 12px;border-radius:999px}
+.legs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.legs.one{grid-template-columns:1fr}
+.leg{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.qty{position:absolute;top:18px;right:18px;font-size:13px;font-weight:700;color:#fff;background:var(--acc);padding:4px 12px;border-radius:999px}
+.leg.off .strike,.leg.off .px,.leg.off .grid{opacity:.45}
+.lt{font-size:11px;letter-spacing:.24em;font-weight:700;color:var(--mute)}.lt.c{color:var(--up)}.lt.p{color:var(--dn)}
+.strike{font-size:42px;font-weight:700;letter-spacing:-.03em;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.px{font-size:18px;font-weight:600}.px span{font-size:12px;color:var(--mute);margin-left:3px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.grid span{display:block;font-size:11px;color:var(--mute);margin-bottom:3px}
+.flag{margin-top:12px;font-size:12px;color:#b4232c}.tip{margin-top:12px;font-size:12px;color:var(--mute);line-height:1.6}
+.cond{display:grid;grid-template-columns:30px 1fr auto 72px;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--line)}
+.cond:first-of-type{border-top:0;padding-top:4px}
+.ci{font-size:12px;color:var(--mute);font-weight:600}
+.t{font-size:15px;font-weight:600}.s{font-size:12px;color:var(--mute);margin-top:3px}
+.cv{text-align:right;font-variant-numeric:tabular-nums}
+.chip{font-size:12px;text-align:center;padding:6px 0;border-radius:999px;font-weight:600}
+.chip.ok{background:#0a7d4f1c;color:#0a7d4f}.chip.ng{background:#b4232c1c;color:#b4232c}.chip.wait{background:#a162071c;color:#a16207}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{position:relative;padding:0 0 16px 44px;font-size:14px;line-height:1.65}
+.steps li::before{counter-increment:s;content:"0" counter(s);position:absolute;left:0;top:1px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.1em}
+.steps li b.tm{font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stats span{font-size:11px;color:var(--mute)}
+.spark{width:100%;height:120px;display:block}
+.pl{fill:none;stroke:var(--ink);stroke-width:1.8;vector-effect:non-scaling-stroke}
+.rl{stroke:var(--mute);stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.sx{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:8px}
+details{margin-top:16px;font-size:13px}summary{cursor:pointer;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px}
+.pos{color:var(--up);font-weight:600}.neg{color:var(--dn);font-weight:600}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.pc{background:#d92d201c;color:var(--up)}.pp{background:#0794551c;color:var(--dn)}
+.sm{font-size:11px;color:var(--mute);line-height:1.35;margin-top:3px}
+.note{font-size:13px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--mute);line-height:1.7}
+footer{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}
+@media (max-width:560px){header{flex-direction:column;align-items:flex-start}.date{text-align:left}.legs{grid-template-columns:1fr}.verdict .v{font-size:46px}.brand{font-size:21px}
+.cond{grid-template-columns:24px 1fr auto 62px;gap:8px}.stats{grid-template-columns:repeat(2,1fr)}.tabs a{font-size:12px}
+table{font-size:11px}th,td{padding:6px 2px}}
+</style></head><body><div class="wrap">
+<header><div class="brand">選擇權-月週波段-交易工具<span>13:30 突破 60 日最高收・月選 Call 100 點 4 口</span></div>
+<div class="date"><b id="dt">—</b><span id="up">載入中…</span></div></header>
+<nav class="tabs"><a href="https://zaisss1.github.io/txo-open-alert/" class=""><b>08:45</b>日內波段</a><a href="https://zaisss1.github.io/reco/" class=""><b>12:00</b>週選跨式</a><a href="https://zaisss1.github.io/txo-swing-alert/" class="on"><b>13:30</b>月週波段</a></nav>
+<div class="hero"><div class="k" id="hk">TODAY</div><div class="verdict"><div class="v" id="vv">—</div><div class="e" id="ve"></div></div><div class="why" id="why"></div></div>
+<section><div class="sh"><div><div class="k">CONTRACT</div><div class="h" id="ch">—</div></div><span id="cref"></span></div><div class="legs one" id="legs"></div></section>
+<section><div class="sh"><div><div class="k">CHECKLIST</div><div class="h">進出場條件</div></div></div><div id="conds"></div></section>
+<section><div class="sh"><div><div class="k">STEPS</div><div class="h">每天怎麼做</div></div></div>
+<ol class="steps">
+<li><b class="tm">13:20</b> 手機預告：已突破 → 準備；差 0.5% 以內 → 接近。</li>
+<li><b class="tm">13:30</b> 台指期 &gt; 60 日最高收 → 買<b>距到期 ≥20 天最近月選</b>、價外、權利金約 <b>100 點 Call 4 口</b>。推播會寫履約價、限價和備案。</li>
+<li>限價先掛買賣中間，13:38 沒成交往賣價靠；13:43 還沒成交改買約 150 點那檔 3 口。</li>
+<li>持倉中每天 13:30 檢查：<b>跌破 20 日最低收</b>、<b>滿 20 個交易日</b>、<b>到期前一天</b> → 4 口全賣。</li>
+<li>只做 Call、不做 Put；持倉中不加碼。</li></ol></section>
+<section><div class="sh"><div><div class="k">TAIEX FUTURES</div><div class="h">近 80 日收盤</div></div><div class="exp" id="rng"></div></div>
+<svg class="spark" id="ch2" preserveAspectRatio="none"></svg><div class="sx"><span id="s0"></span><span>┆ 虛線上＝60 日最高收、下＝20 日最低收</span><span id="s1"></span></div></section>
+<section><div class="sh"><div><div class="k">RECORDS</div><div class="h">實際紀錄</div></div></div><div class="scroll" id="tr"></div></section>
+<section><div class="sh"><div><div class="k">BACKTEST</div><div class="h">回測（2019～2026/11，4 口）</div></div></div>
+<div class="stats" id="stats"></div><div class="scroll"><table id="years"></table></div></section>
+<footer id="ft"></footer>
 </div>
 <script>
-const f=n=>Math.round(n).toLocaleString('en-US');
+const $=s=>document.querySelector(s),f=n=>n==null?'—':Math.round(n).toLocaleString('en-US');
 fetch('data.json?'+Date.now()).then(r=>r.json()).then(D=>{
- const L=D.lv;document.getElementById('up').textContent=`依 ${L.based_on} 收盤 ${f(L.close)}・更新 ${D.updated}`;
- let h='';
- if(D.pos){const p=D.pos,pct=Math.min(100,p.held/20*100);
-  h=`<span class="st" style="background:#fde8e6;color:var(--up)">持倉中</span>
-  <div class="lab" style="margin-top:10px">出場線（下一個交易日 13:30 跌破就賣）</div><div class="big neg">${f(p.lo20)}</div>
-  <div class="row"><span>進場</span><span>${p.date}（${p.src}）</span></div>
-  <div class="row"><span>合約</span><span>${+p.con.slice(4)}月月選 ${p.K?f(p.K)+' Call':''}・${p.expiry} 到期</span></div>
-  <div class="row"><span>買價</span><span>${p.entry??'—'}</span></div>
-  <div class="row"><span>離出場線</span><span>${f(p.dist)} 點</span></div>
-  <div class="row"><span>持有</span><span>第 ${p.held} 天／20 天${p.force?'・<b class="pos">明天到期前一天要平倉</b>':''}</span></div>
-  <div class="bar"><i style="width:${pct}%"></i></div>`;
- }else{const gap=D.dist_hi;
-  h=`<span class="st" style="background:#e9f7ef;color:var(--dn)">空手・等突破</span>
-  <div class="lab" style="margin-top:10px">${D.next_day} 13:30 台指期要高於</div><div class="big pos">${f(L.hi60)}</div>
-  <div class="row"><span>60 日最高收（${L.hi60_date}）</span><span>${f(L.hi60)}</span></div>
-  <div class="row"><span>今天收盤</span><span>${f(L.close)}（還差 ${f(Math.max(gap,0))} 點）</span></div>
-  <div class="row"><span>會買的合約</span><span>${+D.next_con.code.slice(4)}月月選（${D.next_con.expiry} 到期）</span></div>
-  <div class="row"><span>履約價</span><span>13:30 價外、權利金約 100 點那檔</span></div>
-  <div class="bar"><i style="width:${Math.max(0,Math.min(100,100-gap/L.hi60*1000))}%"></i></div><div class="lab" style="margin-top:4px">滿格＝突破（每格約 1%）</div>`;}
- document.getElementById('now').innerHTML=h;
- const H=D.hist,cs=H.map(x=>x.c),mn=Math.min(...cs,L.lo20),mx=Math.max(...cs,L.hi60),W=500,Ht=150,X=i=>i/(H.length-1)*W,Y=v=>Ht-8-(v-mn)/(mx-mn)*(Ht-16);
- const ln=(v,c)=>`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="5 4" stroke-width="1.5"/>`;
- const ch=document.getElementById('ch');ch.setAttribute('viewBox',`0 0 ${W} ${Ht}`);ch.setAttribute('preserveAspectRatio','none');
- ch.innerHTML=ln(L.hi60,'#f59e0b')+ln(L.lo20,'#079455')+`<polyline fill="none" stroke="currentColor" stroke-width="2" points="${cs.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
- document.getElementById('tr').innerHTML=D.trades.length?`<table><tr><th>進場</th><th>出場</th><th>天</th><th>原因</th></tr>${D.trades.map(t=>`<tr><td>${t.date}</td><td>${t.exit}</td><td>${t.days}</td><td style="font-size:12px">${t.reason}</td></tr>`).join('')}</table>`:'<div class="lab" style="margin-top:6px">還沒有實際訊號（上線 2026-12-05）</div>';
- const B=D.backtest;document.getElementById('bt').innerHTML=`<div class="lab" style="margin:6px 0">${B.rule}</div>
- <div class="row"><span>筆數／勝率</span><span>${B.n} 筆／${B.win}%</span></div><div class="row"><span>每筆平均</span><span class="pos">+${f(B.avg)}</span></div>
- <div class="row"><span>合計</span><span class="pos">+${f(B.total)}</span></div><div class="row"><span>最大回撤</span><span class="neg">${f(B.mdd)}</span></div>
- <table><tr>${B.years.map(y=>`<th>${y[0]}</th>`).join('')}</tr><tr>${B.years.map(y=>`<td class="${y[1]>=0?'pos':'neg'}">${(y[1]/1e4).toFixed(1)}萬</td>`).join('')}</tr></table>
- <div class="lab" style="margin-top:8px">${B.note}</div>`;
-});
+ const L=D.lv,P=D.pos,nd=D.next_day,wk='日一二三四五六'[new Date(nd+'T00:00:00').getDay()];
+ $('#dt').textContent=`${nd.replace(/-/g,'/')}・週${wk}`;$('#up').textContent=`依 ${L.based_on.slice(5)} 收盤 ${f(L.close)}・更新 ${D.updated.slice(11)}`;
+ const root=document.documentElement.style;
+ if(P){root.setProperty('--acc','#0a7d4f');$('#vv').textContent='持倉中';$('#ve').textContent='HOLD';
+  $('#why').textContent=`13:30 跌破 ${f(P.lo20)}、滿 20 天或到期前一天就賣出（目前第 ${P.held} 天）`;
+  $('#ch').innerHTML=`TXO ${P.con.slice(0,4)}/${+P.con.slice(4)} 月選<span class="exp">${P.expiry.replace(/-/g,'/')} 到期</span>`;
+  $('#legs').innerHTML=`<div class="leg"><div class="qty">× 4 口</div><div class="lt c">CALL</div><div class="strike">${P.K?f(P.K):'—'}</div><div class="px">${P.entry??'—'}<span>點 買進</span></div>
+  <div class="grid"><div><span>進場</span>${P.date.slice(5)}</div><div><span>出場線</span>${f(P.lo20)}</div><div><span>持有</span>${P.held} / 20 天</div></div>
+  ${P.force?'<div class="flag">明天到期前一天・13:30 要平倉</div>':''}<div class="tip">離出場線 ${f(P.dist)} 點</div></div>`;
+ }else{const gap=Math.round(L.hi60-L.close);root.setProperty('--acc',gap<=L.hi60*0.005?'#a16207':'#b4232c');
+  $('#vv').textContent=gap<=L.hi60*0.005?'接近突破':'不進場';$('#ve').textContent=gap<=L.hi60*0.005?'WATCH':'STAND BY';
+  $('#why').textContent=`空手中；${nd.slice(5).replace('-','/')} 13:30 台指期要高於 ${f(L.hi60)}（還差 ${f(Math.max(gap,0))} 點）`;
+  $('#ch').innerHTML=`TXO ${D.next_con.code.slice(0,4)}/${+D.next_con.code.slice(4)} 月選<span class="exp">${D.next_con.expiry.replace(/-/g,'/')} 到期</span>`;
+  $('#cref').innerHTML='<span class="ref">還沒突破・僅供參考</span>';
+  $('#legs').innerHTML=`<div class="leg off"><div class="qty">× 4 口</div><div class="lt c">CALL</div><div class="strike">≥ ${f(L.hi60)}</div><div class="px">價外約 100<span>點</span></div>
+  <div class="grid"><div><span>60 日最高收</span>${L.hi60_date.slice(5)}</div><div><span>今天收盤</span>${f(L.close)}</div><div><span>還差</span>${f(Math.max(gap,0))}</div></div>
+  <div class="tip">履約價 13:30 用即時報價挑：價外、買賣中間價最接近 100 點那檔（推播會寫）</div></div>`;}
+ const C=(i,t,s,v,vs,st)=>`<div class="cond"><div class="ci">${i}</div><div><div class="t">${t}</div><div class="s">${s}</div></div><div class="cv"><div class="t">${v}</div><div class="s">${vs}</div></div><div class="chip ${st}">${{ok:'符合',ng:'不符合',wait:'持倉中'}[st]}</div></div>`;
+ let h=C('01','進場','13:30 價格 > 60 日最高收',f(L.hi60),`收盤 ${f(L.close)}`,P?'wait':(L.close>L.hi60?'ok':'ng'));
+ if(P){h+=C('02','出場：20 日最低收','13:30 跌破就賣',f(P.lo20),`離 ${f(P.dist)} 點`,L.close<P.lo20?'ok':'ng')+C('03','出場：持有天數','滿 20 個交易日',`${P.held} 天`,'',P.held>=20?'ok':'ng')+C('04','出場：到期','到期前一天',P.expiry.slice(5),'',P.force?'ok':'ng');}
+ else h+=C('02','出場線（持倉時用）','跌破 20 日最低收',f(L.lo20),'','wait').replace('持倉中','—');
+ $('#conds').innerHTML=h;
+ const H=D.hist,cs=H.map(x=>x.c),mn=Math.min(...cs,L.lo20),mx=Math.max(...cs,L.hi60),W=640,Ht=120,X=i=>i/(cs.length-1)*W,Y=v=>Ht-8-(v-mn)/(mx-mn||1)*(Ht-16);
+ $('#ch2').setAttribute('viewBox',`0 0 ${W} ${Ht}`);
+ $('#ch2').innerHTML=`<line x1="0" x2="${W}" y1="${Y(L.hi60)}" y2="${Y(L.hi60)}" class="rl"/><line x1="0" x2="${W}" y1="${Y(L.lo20)}" y2="${Y(L.lo20)}" class="rl"/><polyline class="pl" points="${cs.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+ $('#s0').textContent=H[0].d.slice(5);$('#s1').textContent=H[H.length-1].d.slice(5);$('#rng').textContent=`${f(Math.min(...cs))} – ${f(Math.max(...cs))}`;
+ $('#tr').innerHTML=D.trades.length?`<table><tr><th>進場</th><th>出場</th><th>履約價</th><th>天數</th><th>原因</th></tr>${D.trades.map(t=>`<tr><td>${t.date}</td><td>${t.exit}</td><td>${t.K?f(t.K):'—'}</td><td>${t.days}</td><td style="white-space:normal;font-size:12px">${t.reason}</td></tr>`).join('')}</table>`:'<div class="note">還沒有實際訊號（2026/12/05 上線）</div>';
+ const B=D.backtest;$('#stats').innerHTML=`<div><b>${B.n}</b><span>筆數（每年約 6）</span></div><div><b class="pos">+${f(B.total)}</b><span>總損益</span></div><div><b>${B.win}%</b><span>勝率</span></div><div><b class="neg">${f(B.mdd)}</b><span>最大回撤</span></div>`;
+ $('#years').innerHTML=`<tr>${B.years.map(y=>`<th>${y[0]}</th>`).join('')}</tr><tr>${B.years.map(y=>`<td class="${y[1]>=0?'pos':'neg'}">${(y[1]/1e4).toFixed(1)}萬</td>`).join('')}</tr>`;
+ $('#ft').innerHTML=`規則｜13:30 台指期 &gt; 前 60 日最高收盤 → 買距到期 ≥20 天最近月選、價外、權利金約 100 點 Call 4 口<br>出場｜13:30 跌破前 20 日最低收・持有滿 20 個交易日・到期前一天 → 全部賣出；不做 Put、不加碼<br>${B.note}<br>報價來自期交所行情資訊網（可能延遲），下單以券商報價為準。歷史回測不代表未來，非投資建議。`;
+}).catch(e=>{$('#up').textContent='資料載入失敗：'+e});
 </script></body></html>
