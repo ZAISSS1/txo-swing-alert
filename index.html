@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月選波段提醒</title><link rel="icon" href="icon.svg"><meta name="theme-color" content="#111">
+<style>
+:root{--bg:#f1efea;--card:#fff;--ink:#111;--mut:#777;--line:#e7e5df;--up:#d92d20;--dn:#079455;--acc:#f59e0b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f10;--card:#1a1a1c;--ink:#f2f2f2;--mut:#9a9a9a;--line:#2a2a2d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,'Segoe UI','Noto Sans TC','Microsoft JhengHei',sans-serif}
+.w{max-width:560px;margin:0 auto;padding:14px 16px 40px}
+.hd{background:#111;color:#fff;border-radius:18px;padding:16px 18px}.hd small{color:#aaa;letter-spacing:1px}.hd h1{margin:4px 0 0;font-size:21px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px;animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.big{font-size:34px;font-weight:900;letter-spacing:-.5px}.lab{font-size:13px;color:var(--mut)}
+.st{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:800;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.row:first-of-type{border:0}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--up));border-radius:9px;transition:width 1s}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;text-align:center;border-top:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+.pos{color:var(--up)}.neg{color:var(--dn)}svg{width:100%;height:150px}
+ol{padding-left:20px;margin:6px 0;line-height:1.75;font-size:14px}
+</style></head><body><div class="w">
+<div class="hd"><small>台指選擇權・第三套買方</small><h1>月選波段 Call 提醒</h1><div style="font-size:12px;color:#aaa;margin-top:4px" id="up"></div></div>
+<div class="c" id="now"></div>
+<div class="c"><div class="lab">台指期近 80 天收盤（橘線＝60 日最高收、綠線＝20 日最低收）</div><svg id="ch"></svg></div>
+<div class="c"><b>每天流程</b><ol>
+<li><b>13:20</b> 手機預告：已突破 → 準備；差 0.5% 以內 → 接近</li>
+<li><b>13:30</b> 確認：價格 &gt; 60 日最高收 → 買<b>距到期 ≥20 天最近月選</b>、價外、權利金約 <b>100 點 Call 4 口</b>（限價掛買賣中間；13:43 還沒成交改買約 150 點 3 口）</li>
+<li>持倉中每天 13:30 檢查：<b>跌破 20 日最低收</b>、<b>滿 20 個交易日</b>、<b>到期前一天</b> → 4 口全賣</li>
+<li>只做 Call，不做 Put；持倉中不加碼</li></ol></div>
+<div class="c"><b>實際紀錄</b><div id="tr"></div></div>
+<div class="c"><b>回測（4 口）</b><div id="bt"></div></div>
+<p style="font-size:11px;color:var(--mut);text-align:center">依回測數字，不保證未來；不是投資建議。</p>
+</div>
+<script>
+const f=n=>Math.round(n).toLocaleString('en-US');
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(D=>{
+ const L=D.lv;document.getElementById('up').textContent=`依 ${L.based_on} 收盤 ${f(L.close)}・更新 ${D.updated}`;
+ let h='';
+ if(D.pos){const p=D.pos,pct=Math.min(100,p.held/20*100);
+  h=`<span class="st" style="background:#fde8e6;color:var(--up)">持倉中</span>
+  <div class="lab" style="margin-top:10px">出場線（下一個交易日 13:30 跌破就賣）</div><div class="big neg">${f(p.lo20)}</div>
+  <div class="row"><span>進場</span><span>${p.date}（${p.src}）</span></div>
+  <div class="row"><span>合約</span><span>${+p.con.slice(4)}月月選 ${p.K?f(p.K)+' Call':''}・${p.expiry} 到期</span></div>
+  <div class="row"><span>買價</span><span>${p.entry??'—'}</span></div>
+  <div class="row"><span>離出場線</span><span>${f(p.dist)} 點</span></div>
+  <div class="row"><span>持有</span><span>第 ${p.held} 天／20 天${p.force?'・<b class="pos">明天到期前一天要平倉</b>':''}</span></div>
+  <div class="bar"><i style="width:${pct}%"></i></div>`;
+ }else{const gap=D.dist_hi;
+  h=`<span class="st" style="background:#e9f7ef;color:var(--dn)">空手・等突破</span>
+  <div class="lab" style="margin-top:10px">${D.next_day} 13:30 台指期要高於</div><div class="big pos">${f(L.hi60)}</div>
+  <div class="row"><span>60 日最高收（${L.hi60_date}）</span><span>${f(L.hi60)}</span></div>
+  <div class="row"><span>今天收盤</span><span>${f(L.close)}（還差 ${f(Math.max(gap,0))} 點）</span></div>
+  <div class="row"><span>會買的合約</span><span>${+D.next_con.code.slice(4)}月月選（${D.next_con.expiry} 到期）</span></div>
+  <div class="row"><span>履約價</span><span>13:30 價外、權利金約 100 點那檔</span></div>
+  <div class="bar"><i style="width:${Math.max(0,Math.min(100,100-gap/L.hi60*1000))}%"></i></div><div class="lab" style="margin-top:4px">滿格＝突破（每格約 1%）</div>`;}
+ document.getElementById('now').innerHTML=h;
+ const H=D.hist,cs=H.map(x=>x.c),mn=Math.min(...cs,L.lo20),mx=Math.max(...cs,L.hi60),W=500,Ht=150,X=i=>i/(H.length-1)*W,Y=v=>Ht-8-(v-mn)/(mx-mn)*(Ht-16);
+ const ln=(v,c)=>`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+ const ch=document.getElementById('ch');ch.setAttribute('viewBox',`0 0 ${W} ${Ht}`);ch.setAttribute('preserveAspectRatio','none');
+ ch.innerHTML=ln(L.hi60,'#f59e0b')+ln(L.lo20,'#079455')+`<polyline fill="none" stroke="currentColor" stroke-width="2" points="${cs.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+ document.getElementById('tr').innerHTML=D.trades.length?`<table><tr><th>進場</th><th>出場</th><th>天</th><th>原因</th></tr>${D.trades.map(t=>`<tr><td>${t.date}</td><td>${t.exit}</td><td>${t.days}</td><td style="font-size:12px">${t.reason}</td></tr>`).join('')}</table>`:'<div class="lab" style="margin-top:6px">還沒有實際訊號（上線 2026-12-05）</div>';
+ const B=D.backtest;document.getElementById('bt').innerHTML=`<div class="lab" style="margin:6px 0">${B.rule}</div>
+ <div class="row"><span>筆數／勝率</span><span>${B.n} 筆／${B.win}%</span></div><div class="row"><span>每筆平均</span><span class="pos">+${f(B.avg)}</span></div>
+ <div class="row"><span>合計</span><span class="pos">+${f(B.total)}</span></div><div class="row"><span>最大回撤</span><span class="neg">${f(B.mdd)}</span></div>
+ <table><tr>${B.years.map(y=>`<th>${y[0]}</th>`).join('')}</tr><tr>${B.years.map(y=>`<td class="${y[1]>=0?'pos':'neg'}">${(y[1]/1e4).toFixed(1)}萬</td>`).join('')}</tr></table>
+ <div class="lab" style="margin-top:8px">${B.note}</div>`;
+});
+</script></body></html>
