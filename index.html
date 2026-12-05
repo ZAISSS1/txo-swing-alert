@@ -84,7 +84,7 @@ table{font-size:11px}th,td{padding:6px 2px}}
 <svg class="spark" id="ch2" preserveAspectRatio="none"></svg><div class="sx"><span id="s0"></span><span>┆ 虛線上＝60 日最高收、下＝20 日最低收</span><span id="s1"></span></div></section>
 <section><div class="sh"><div><div class="k">DAILY</div><div class="h">每日狀態（近 30 日）</div></div><div class="exp">每天收盤後更新</div></div><div class="scroll"><table id="daily"></table></div></section>
 <section><div class="sh"><div><div class="k">RECORDS</div><div class="h">實際交易</div></div><div class="exp" id="trsum"></div></div><div class="scroll" id="tr"></div></section>
-<section><div class="sh"><div><div class="k">BACKTEST</div><div class="h">回測（2019～2026/11，4 口）</div></div></div>
+<section><div class="sh"><div><div class="k">BACKTEST</div><div class="h" id="bth">回測＋實際（4 口）</div></div></div>
 <div class="stats" id="stats"></div><div class="scroll"><table id="years"></table></div>
 <details open><summary id="btsum">回測逐筆交易</summary><div class="scroll"><table id="btt"></table></div>
 <div class="sm" style="margin-top:8px">進場條件＝13:30 台指期 &gt; 前 60 日最高收；買價為 13:30 估算（用收盤反推隱含波動率），賣價為出場日收盤；損益＝4 口、已扣手續費 50 元／口＋稅 0.1%。</div></details></section>
@@ -125,8 +125,9 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(D=>{
  $('#tr').innerHTML=(TT.length||P)?`<table><tr><th>進場</th><th>出場</th><th>履約價</th><th>買價</th><th>賣價</th><th>倍數</th><th>天數</th><th>損益(4口)</th><th>原因</th></tr>${P?`<tr><td>${P.date.slice(5)}</td><td><span class="pill pc">持有中</span></td><td>${P.K?f(P.K):'—'}</td><td>${P.entry??'—'}</td><td>${P.mark??'—'}</td><td>${P.mark&&P.entry?(P.mark/P.entry).toFixed(1):'—'}</td><td>${P.held}</td><td>${sg(P.upnl)}</td><td class="sm">未實現</td></tr>`:''}${TT.map(t=>`<tr><td>${t.date.slice(5)}</td><td>${t.exit.slice(5)}</td><td>${t.K?f(t.K):'—'}</td><td>${t.entry??'—'}</td><td>${t.xp??'—'}</td><td>${t.mult??'—'}</td><td>${t.days}</td><td>${sg(t.pnl)}</td><td style="white-space:normal;font-size:12px">${t.reason}</td></tr>`).join('')}</table>`:'<div class="note">還沒有實際訊號（2026/12/05 上線）。進場、出場由 13:30 推播自動記錄，買價用當時賣價、賣價用當時買價。</div>';
  const BT=D.bt_trades;$('#btsum').textContent=`回測逐筆交易（${BT.length} 筆）`;
  $('#btt').innerHTML='<tr><th>進場</th><th>出場</th><th>13:30價</th><th>60日高</th><th>合約</th><th>履約價</th><th>買價</th><th>賣價</th><th>倍數</th><th>天</th><th>損益(4口)</th><th>累計</th><th>出場原因</th></tr>'+BT.map(t=>`<tr><td>${t.d}</td><td>${t.x.slice(5)}</td><td>${f(t.f1330)}</td><td>${f(t.hi60)}</td><td>${t.con.slice(2,4)}/${+t.con.slice(4)}</td><td>${f(t.K)}</td><td>${(+t.e).toFixed(1)}</td><td>${t.xp}</td><td>${t.mult}</td><td>${t.days}</td><td>${sg(t.pnl)}</td><td>${f(t.cum)}</td><td class="sm">${t.reason}</td></tr>`).join('');
- const B=D.backtest;$('#stats').innerHTML=`<div><b>${B.n}</b><span>筆數（每年約 6）</span></div><div><b class="pos">+${f(B.total)}</b><span>總損益</span></div><div><b>${B.win}%</b><span>勝率</span></div><div><b class="neg">${f(B.mdd)}</b><span>最大回撤</span></div>`;
+ const B=D.backtest;$('#bth').textContent=`回測＋實際（2019/01～${B.data_to.replace(/-/g,'/')}，4 口）`;
+ $('#stats').innerHTML=`<div><b>${B.n}</b><span>筆數（實際 ${B.live_n}）</span></div><div><b class="pos">+${f(B.total)}</b><span>總損益</span></div><div><b>${B.win}%</b><span>勝率</span></div><div><b class="neg">${f(B.mdd)}</b><span>最大回撤</span></div>`;
  $('#years').innerHTML=`<tr>${B.years.map(y=>`<th>${y[0]}</th>`).join('')}</tr><tr>${B.years.map(y=>`<td class="${y[1]>=0?'pos':'neg'}">${(y[1]/1e4).toFixed(1)}萬</td>`).join('')}</tr>`;
- $('#ft').innerHTML=`規則｜13:30 台指期 &gt; 前 60 日最高收盤 → 買距到期 ≥20 天最近月選、價外、權利金約 100 點 Call 4 口<br>出場｜13:30 跌破前 20 日最低收・持有滿 20 個交易日・到期前一天 → 全部賣出；不做 Put、不加碼<br>${B.note}<br>報價來自期交所行情資訊網（可能延遲），下單以券商報價為準。歷史回測不代表未來，非投資建議。`;
+ $('#ft').innerHTML=`規則｜13:30 台指期 &gt; 前 60 日最高收盤 → 買距到期 ≥20 天最近月選、價外、權利金約 100 點 Call 4 口<br>出場｜13:30 跌破前 20 日最低收・持有滿 20 個交易日・到期前一天 → 全部賣出；不做 Put、不加碼<br>回測用選擇權日資料到 ${B.bt_to.replace(/-/g,'/')}，之後由網站每日訊號接續（資料更新至 ${B.data_to.replace(/-/g,'/')}）；統計與每年損益每天收盤後重算。<br>報價來自期交所行情資訊網（可能延遲），下單以券商報價為準。歷史回測不代表未來，非投資建議。`;
 }).catch(e=>{$('#up').textContent='資料載入失敗：'+e});
 </script></body></html>
